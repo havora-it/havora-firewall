@@ -31,6 +31,8 @@ tests/functional.sh         # rootless Podman-Netz: Server, externer und interne
 
 `functional.sh` prüft: Umleitung 25 → 2525 von außen und lokal (IPv4, IPv6, Loopback), hoher Port direkt gesperrt, nicht freigegebene Ports gesperrt, interne Ports nur aus internen Netzen, `dnat` auf einen adressgebundenen Dienst (eingehend und lokal), fehlerhaftes Snippet abgewiesen ohne Änderung, Neuladen ohne doppelte Regeln.
 
+Auf einer Debian-13-VM (Sandbox, 2026-10-22) ✅: Paket installiert, Unit danach deaktiviert; mit Zugangs-Snippet aktiviert → intern 22/80 offen, extern nur der öffentliche Port, nicht freigegebene Ports zu; nach Neustart lädt die Firewall vor `network-pre.target` (vor systemd-networkd) mit identischem Ergebnis; `systemctl reload` mit kaputtem Snippet scheitert, alter Stand bleibt aktiv; `stop` lässt die Tabelle stehen.
+
 ## Lizenz
 
 AGPL-3.0-or-later
