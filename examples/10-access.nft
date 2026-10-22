@@ -1,0 +1,5 @@
+# Beispiel-Snippet aus der Antwortdatei (access): WireGuard öffentlich,
+# wg0 und beim Selfhosting das LAN als intern.
+add element inet host public_udp { 51820 }
+add element inet host internal_ifaces { "wg0" }
+add element inet host internal_v4 { 192.168.10.0/24 }

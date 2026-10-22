@@ -1,0 +1,7 @@
+# Beispiel-Snippet freehold-identity: Samba AD nur intern. Der Container
+# veröffentlicht seine Ports per PublishPort nur auf der Server-Adresse
+# (hier 192.0.2.10), deshalb dnat statt redirect – auch für lokalen Verkehr.
+add element inet host internal_tcp { 53, 88, 135, 389, 445, 464, 636, 3268, 3269 }
+add element inet host internal_udp { 53, 88, 123, 389, 464 }
+add rule inet host nat_prerouting ip daddr 192.0.2.10 tcp dport { 53, 88, 135, 389, 445, 464, 636, 3268, 3269 } dnat ip to 192.0.2.10 : tcp dport map { 53 : 10053, 88 : 10088, 135 : 10135, 389 : 10389, 445 : 10445, 464 : 10464, 636 : 10636, 3268 : 13268, 3269 : 13269 }
+add rule inet host nat_output ip daddr 192.0.2.10 tcp dport { 53, 88, 135, 389, 445, 464, 636, 3268, 3269 } dnat ip to 192.0.2.10 : tcp dport map { 53 : 10053, 88 : 10088, 135 : 10135, 389 : 10389, 445 : 10445, 464 : 10464, 636 : 10636, 3268 : 13268, 3269 : 13269 }

@@ -1,0 +1,60 @@
+.TH FREEHOLD-FIREWALL 8 2026-10-22 "freehold-firewall" "Freehold Office"
+.SH NAME
+freehold-firewall \- Host-Firewall von Freehold Office (nftables, Tabelle inet host)
+.SH ÜBERSICHT
+.B systemctl reload freehold-firewall
+.br
+.B nft \-c \-f /usr/share/freehold-firewall/host.nft
+.SH BESCHREIBUNG
+Die Unit \fBfreehold-firewall.service\fR lädt
+\fI/usr/share/freehold-firewall/host.nft\fR. Die Datei ersetzt die Tabelle
+\fBinet host\fR in einem Schritt (\fBdestroy table\fR + Neuaufbau). Ist ein
+Snippet fehlerhaft, lehnt nft die ganze Datei ab und der alte Stand bleibt
+aktiv. Andere Tabellen (netavark, CrowdSec-Bouncer) bleiben unberührt.
+.PP
+Eingehend und weitergeleitet gilt Policy \fBdrop\fR. Erlaubt sind bestehende
+Verbindungen, Loopback, ICMP-Echo (begrenzt), IPv6-Nachbarerkennung sowie die
+Ports in den unten genannten Mengen. Verworfene Pakete werden begrenzt mit
+dem Präfix \fBfreehold-drop:\fR protokolliert.
+.SH SNIPPETS
+Module erweitern die Regeln ausschließlich über Dateien
+\fI/etc/freehold/firewall.d/*.nft\fR, die nach der Tabelle eingelesen werden.
+In der Regel erzeugt \fBfreehold apply\fR sie aus den Modul-Metadaten
+(\fBmodule.yaml: publish\fR) und der Antwortdatei. Erlaubt sind nur
+\fBadd element\fR und \fBadd rule\fR auf Objekte der Tabelle \fBinet host\fR:
+.TP
+.B public_tcp, public_udp
+Öffentliche Ports, so wie der Client sie anspricht (z. B. 25, 443).
+.TP
+.B internal_tcp, internal_udp
+Ports nur für interne Quellen (Vorgabe: 22).
+.TP
+.B internal_ifaces, internal_v4, internal_v6
+Was als intern gilt: Schnittstellen (wg0) und Quellnetze (LAN beim Selfhosting).
+.TP
+.B redirect_tcp, redirect_udp
+Umleitung niedriger Ports auf die hohen Ports der rootless Dienste, z. B.
+\fB{ 25 : 2525 }\fR. Gilt für eingehenden und lokal erzeugten Verkehr; der
+Dienst muss auf allen Adressen lauschen (Network=host).
+.TP
+.B nat_prerouting, nat_output
+Für Dienste, die nur auf einer Adresse lauschen (Podman-PublishPort), eine
+eigene \fBdnat\fR-Regel in beide Ketten schreiben. \fBredirect\fR führt lokal
+erzeugten Verkehr auf 127.0.0.1 bzw. ::1 und erreicht sie nicht.
+.PP
+Geprüft wird jeweils der \fBursprüngliche\fR Zielport
+(\fBct original proto-dst\fR): Nach einer Umleitung 25 \(-> 2525 ist der
+Dienst über 25 erreichbar, über 2525 direkt aber nicht.
+.PP
+Beispiele: \fI/usr/share/doc/freehold-firewall/examples/\fR.
+.SH HINWEISE
+Das Paket aktiviert und startet die Unit nicht selbst; das erledigt
+\fBfreehold apply\fR, nachdem der Zugang (WireGuard, interne Netze) als
+Snippet vorliegt. Sonst wären neue SSH-Verbindungen sofort gesperrt.
+.PP
+\fBnftables.service\fR von Debian lädt \fI/etc/nftables.conf\fR, die
+standardmäßig mit \fBflush ruleset\fR beginnt und damit auch diese Tabelle
+löscht. Auf Freehold-Servern bleibt \fBnftables.service\fR deaktiviert.
+.PP
+\fBsystemctl stop freehold-firewall\fR entfernt die Tabelle bewusst nicht.
+Entfernen nur von Hand: \fBnft destroy table inet host\fR.

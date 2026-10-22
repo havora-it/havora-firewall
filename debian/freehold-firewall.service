@@ -1,0 +1,22 @@
+[Unit]
+Description=Freehold Office Host-Firewall (nftables, Tabelle inet host)
+Documentation=man:freehold-firewall(8)
+DefaultDependencies=no
+Wants=network-pre.target
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ProtectSystem=full
+ProtectHome=yes
+ExecStartPre=/usr/sbin/nft -c -f /usr/share/freehold-firewall/host.nft
+ExecStart=/usr/sbin/nft -f /usr/share/freehold-firewall/host.nft
+ExecReload=/usr/sbin/nft -f /usr/share/freehold-firewall/host.nft
+# Beim Stoppen bleibt die Tabelle bewusst stehen: Ein versehentliches
+# "systemctl stop" darf den Server nicht öffnen. Entfernen nur von Hand:
+# nft destroy table inet host
+
+[Install]
+WantedBy=sysinit.target

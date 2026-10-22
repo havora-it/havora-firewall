@@ -1,0 +1,6 @@
+freehold-firewall (0.1.0) unstable; urgency=medium
+
+  * Tabelle inet host mit Mengen, Umleitungen und Snippet-Verzeichnis.
+  * Unit freehold-firewall.service (atomares Laden, Prüfung vorab).
+
+ -- Thorsten Spille <thorsten.spille@gmail.com>  Thu, 22 Oct 2026 10:13:38 +0200

@@ -1,0 +1,91 @@
+# Freehold Office – Host-Firewall (Tabelle inet host)
+#
+# Wird von freehold-firewall.service als Ganzes geladen. Die Datei ersetzt
+# die Tabelle atomar: Ist ein Snippet fehlerhaft, bleibt der alte Stand aktiv.
+# Andere Tabellen (netavark, CrowdSec-Bouncer) werden nicht angefasst.
+#
+# Module erweitern die Regeln ausschließlich über Snippets in
+# /etc/freehold/firewall.d/*.nft (Vertrag: siehe freehold-firewall(8)).
+
+destroy table inet host
+
+table inet host {
+	# Öffentlich erreichbare Dienste (Ziel-Port, wie der Client ihn sieht)
+	set public_tcp { type inet_service; flags interval; }
+	set public_udp { type inet_service; flags interval; }
+
+	# Nur aus internen Netzen bzw. über interne Schnittstellen (WireGuard,
+	# LAN beim Selfhosting): Samba AD, SSH, Admin-Oberflächen
+	set internal_tcp { type inet_service; flags interval; elements = { 22 } }
+	set internal_udp { type inet_service; flags interval; }
+	set internal_ifaces { type ifname; }
+	set internal_v4 { type ipv4_addr; flags interval; }
+	set internal_v6 { type ipv6_addr; flags interval; }
+
+	# Ports < 1024 auf hohe Ports der rootless Dienste (Network=host,
+	# lauschen auf allen Adressen); ip_unprivileged_port_start bleibt
+	map redirect_tcp { type inet_service : inet_service; }
+	map redirect_udp { type inet_service : inet_service; }
+
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state established,related accept
+		ct state invalid drop
+		iifname "lo" accept
+
+		# ICMP: Erreichbarkeit und Pfad-MTU; IPv6 braucht ND und RA
+		meta nfproto ipv4 icmp type echo-request limit rate 10/second accept
+		meta nfproto ipv6 icmpv6 type echo-request limit rate 10/second accept
+		meta nfproto ipv6 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } ip6 hoplimit 255 accept
+		meta nfproto ipv6 ip6 saddr fe80::/10 udp dport 546 accept
+
+		# Verglichen wird der ursprüngliche Ziel-Port: nach der Umleitung
+		# ist 25 → 2525 erlaubt, 2525 direkt von außen nicht
+		meta l4proto tcp ct original proto-dst @public_tcp accept
+		meta l4proto udp ct original proto-dst @public_udp accept
+
+		jump internal
+
+		limit rate 10/minute burst 20 packets log prefix "freehold-drop: " level info
+	}
+
+	chain internal {
+		iifname @internal_ifaces jump internal_services
+		ip saddr @internal_v4 jump internal_services
+		ip6 saddr @internal_v6 jump internal_services
+	}
+
+	chain internal_services {
+		meta l4proto tcp ct original proto-dst @internal_tcp accept
+		meta l4proto udp ct original proto-dst @internal_udp accept
+	}
+
+	# Zweite Ebene: ein versehentlich auf 0.0.0.0 veröffentlichter Port kommt
+	# auch über ein Container-Netz nicht durch
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+		ct state established,related accept
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+
+	chain nat_prerouting {
+		type nat hook prerouting priority dstnat; policy accept;
+		fib daddr type local redirect to :tcp dport map @redirect_tcp
+		fib daddr type local redirect to :udp dport map @redirect_udp
+	}
+
+	# Lokal erzeugter Verkehr (z. B. Authelia → Stalwart auf demselben Server).
+	# redirect führt hier auf 127.0.0.1 bzw. ::1. Dienste, die nur auf einer
+	# bestimmten Adresse lauschen (Podman-PublishPort), brauchen stattdessen
+	# eine eigene dnat-Regel im Snippet (Spike A).
+	chain nat_output {
+		type nat hook output priority dstnat; policy accept;
+		fib daddr type local redirect to :tcp dport map @redirect_tcp
+		fib daddr type local redirect to :udp dport map @redirect_udp
+	}
+}
+
+include "/etc/freehold/firewall.d/*.nft"
