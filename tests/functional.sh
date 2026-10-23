@@ -3,7 +3,7 @@
 # Regelsatz und Listenern, ein externer und ein interner Client.
 set -eu
 cd "$(dirname "$0")/.."
-IMAGE=${IMAGE:-docker.io/library/debian:trixie}
+IMAGE=${IMAGE:-docker.io/library/debian:${SUITE:-trixie}}
 NET=fo-fwtest
 SUBNET=10.89.77
 SUT=$SUBNET.10
