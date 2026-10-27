@@ -1,4 +1,4 @@
-Source: freehold-firewall
+Source: havora-firewall
 Section: admin
 Priority: optional
 Maintainer: Thorsten Spille <thorsten.spille@gmail.com>
@@ -9,11 +9,11 @@ Vcs-Git: https://code.bashclub.org/freehold-office/freehold-firewall.git
 Vcs-Browser: https://code.bashclub.org/freehold-office/freehold-firewall
 Rules-Requires-Root: no
 
-Package: freehold-firewall
+Package: havora-firewall
 Architecture: all
 Depends: nftables (>= 1.0.8), ${misc:Depends}
-Description: Freehold Office – Host-Firewall (nftables)
+Description: Havora Workspace – Host-Firewall (nftables)
  Deklarative Host-Firewall in der eigenen Tabelle inet host mit Policy drop
  für input und forward. Module erweitern sie über Snippets in
- /etc/freehold/firewall.d/; Ports unter 1024 werden auf die hohen Ports der
+ /etc/havora/firewall.d/; Ports unter 1024 werden auf die hohen Ports der
  rootless Dienste umgeleitet. Andere nftables-Tabellen bleiben unberührt.

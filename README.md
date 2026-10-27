@@ -1,11 +1,13 @@
-# freehold-firewall
+# havora-firewall
 
-Host-Firewall von Freehold Office: natives nftables, deklarativ, eigene Tabelle `inet host`, Policy drop für `input` und `forward`. Netavark- und CrowdSec-Tabellen bleiben unberührt.
+Repo `freehold-firewall` (interner Codename, siehe `freehold-docs/architektur/repos.md`).
+
+Host-Firewall von Havora Workspace: natives nftables, deklarativ, eigene Tabelle `inet host`, Policy drop für `input` und `forward`. Netavark- und CrowdSec-Tabellen bleiben unberührt.
 
 ## Aufbau
 
-- `share/host.nft` → `/usr/share/freehold-firewall/host.nft`: ersetzt die Tabelle atomar (`destroy table` + Neuaufbau in einer Transaktion). Ein fehlerhaftes Snippet lässt den alten Stand aktiv.
-- Snippets der Module in `/etc/freehold/firewall.d/*.nft`, nur `add element`/`add rule` auf die Mengen und Ketten der Tabelle:
+- `share/host.nft` → `/usr/share/havora-firewall/host.nft`: ersetzt die Tabelle atomar (`destroy table` + Neuaufbau in einer Transaktion). Ein fehlerhaftes Snippet lässt den alten Stand aktiv.
+- Snippets der Module in `/etc/havora/firewall.d/*.nft`, nur `add element`/`add rule` auf die Mengen und Ketten der Tabelle:
 
 | Objekt | Zweck |
 |---|---|
@@ -16,11 +18,11 @@ Host-Firewall von Freehold Office: natives nftables, deklarativ, eigene Tabelle 
 | `nat_prerouting`, `nat_output` | eigene `dnat`-Regeln für Dienste, die nur auf einer Adresse lauschen (Podman-`PublishPort`) |
 
 - Geprüft wird der **ursprüngliche** Zielport (`ct original proto-dst`): nach der Umleitung ist 25 offen, der hohe Port 2525 von außen aber nicht.
-- `freehold-firewall.service` prüft vor dem Laden (`nft -c`), `reload` lädt neu, `stop` lässt die Tabelle bewusst stehen.
-- Das Paket aktiviert die Unit **nicht**; das macht `freehold apply`, sobald der Zugang als Snippet vorliegt.
+- `havora-firewall.service` prüft vor dem Laden (`nft -c`), `reload` lädt neu, `stop` lässt die Tabelle bewusst stehen.
+- Das Paket aktiviert die Unit **nicht**; das macht `havora apply`, sobald der Zugang als Snippet vorliegt.
 - Debians `nftables.service` beginnt mit `flush ruleset` und bleibt deshalb deaktiviert.
 
-Beispiele: `examples/`, Details: `man freehold-firewall`.
+Beispiele: `examples/`, Details: `man havora-firewall`.
 
 ## Tests
 

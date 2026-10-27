@@ -1,11 +1,11 @@
-# Freehold Office – Host-Firewall (Tabelle inet host)
+# Havora Workspace – Host-Firewall (Tabelle inet host)
 #
-# Wird von freehold-firewall.service als Ganzes geladen. Die Datei ersetzt
+# Wird von havora-firewall.service als Ganzes geladen. Die Datei ersetzt
 # die Tabelle atomar: Ist ein Snippet fehlerhaft, bleibt der alte Stand aktiv.
 # Andere Tabellen (netavark, CrowdSec-Bouncer) werden nicht angefasst.
 #
 # Module erweitern die Regeln ausschließlich über Snippets in
-# /etc/freehold/firewall.d/*.nft (Vertrag: siehe freehold-firewall(8)).
+# /etc/havora/firewall.d/*.nft (Vertrag: siehe havora-firewall(8)).
 
 destroy table inet host
 
@@ -46,7 +46,7 @@ table inet host {
 
 		jump internal
 
-		limit rate 10/minute burst 20 packets log prefix "freehold-drop: " level info
+		limit rate 10/minute burst 20 packets log prefix "havora-drop: " level info
 	}
 
 	chain internal {
@@ -88,4 +88,4 @@ table inet host {
 	}
 }
 
-include "/etc/freehold/firewall.d/*.nft"
+include "/etc/havora/firewall.d/*.nft"
