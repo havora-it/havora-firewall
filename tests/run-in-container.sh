@@ -12,14 +12,14 @@ exec podman run --rm --cap-add NET_ADMIN -v "$PWD:/src:ro,z" "docker.io/library/
 	cp -a /src /build && cd /build
 	shellcheck tests/*.sh
 	dpkg-buildpackage -us -uc -b >/dev/null
-	lintian --fail-on error,warning ../freehold-firewall_*.deb
-	DEBIAN_FRONTEND=noninteractive apt-get install -qq -y ../freehold-firewall_*.deb >/dev/null
-	test -d /etc/freehold/firewall.d
-	test "$(systemctl is-enabled freehold-firewall.service 2>&1 || true)" = disabled
-	systemd-analyze verify /usr/lib/systemd/system/freehold-firewall.service
+	lintian --fail-on error,warning ../havora-firewall_*.deb
+	DEBIAN_FRONTEND=noninteractive apt-get install -qq -y ../havora-firewall_*.deb >/dev/null
+	test -d /etc/havora/firewall.d
+	test "$(systemctl is-enabled havora-firewall.service 2>&1 || true)" = disabled
+	systemd-analyze verify /usr/lib/systemd/system/havora-firewall.service
 	# Regelsatz mit allen Beispiel-Snippets laden
-	cp /usr/share/doc/freehold-firewall/examples/*.nft /etc/freehold/firewall.d/
-	nft -f /usr/share/freehold-firewall/host.nft
+	cp /usr/share/doc/havora-firewall/examples/*.nft /etc/havora/firewall.d/
+	nft -f /usr/share/havora-firewall/host.nft
 	nft list table inet host >/dev/null
 	echo "Installationstest OK"
 '

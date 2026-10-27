@@ -22,8 +22,8 @@ podman network create --subnet $SUBNET.0/24 $NET >/dev/null
 podman run -d --name fo-fw-sut --network $NET --ip $SUT --cap-add NET_ADMIN \
 	-v "$PWD:/src:ro,z" "$IMAGE" sh -c '
 	apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends nftables python3 >/dev/null
-	mkdir -p /etc/freehold/firewall.d
-	cat > /etc/freehold/firewall.d/50-test.nft <<EOS
+	mkdir -p /etc/havora/firewall.d
+	cat > /etc/havora/firewall.d/50-test.nft <<EOS
 add element inet host public_tcp { 25 }
 add element inet host redirect_tcp { 25 : 2525 }
 add element inet host internal_v4 { '"$INT"' }
@@ -68,7 +68,7 @@ check "extern → 10445 direkt gesperrt"              ext $SUT 10445 zu
 check "lokal → eigene Adresse:445 per dnat"         sut $SUT 445 offen
 
 # Fehlerhaftes Snippet: Laden schlägt fehl, alter Stand bleibt aktiv
-podman exec fo-fw-sut sh -c 'echo "add rule inet host input kaputt" > /etc/freehold/firewall.d/90-kaputt.nft'
+podman exec fo-fw-sut sh -c 'echo "add rule inet host input kaputt" > /etc/havora/firewall.d/90-kaputt.nft'
 if podman exec fo-fw-sut nft -f /src/share/host.nft 2>/dev/null; then
 	echo "FEHLER kaputtes Snippet wurde geladen"; fail=1
 else
@@ -78,7 +78,7 @@ check "nach Fehlschlag: extern → 25 weiter offen"   ext $SUT 25 offen
 check "nach Fehlschlag: extern → 8080 weiter zu"    ext $SUT 8080 zu
 
 # Neuladen ohne Fehler ersetzt die Tabelle (keine doppelten Regeln)
-podman exec fo-fw-sut rm /etc/freehold/firewall.d/90-kaputt.nft
+podman exec fo-fw-sut rm /etc/havora/firewall.d/90-kaputt.nft
 podman exec fo-fw-sut nft -f /src/share/host.nft
 podman exec fo-fw-sut nft -f /src/share/host.nft
 n=$(podman exec fo-fw-sut sh -c 'nft list chain inet host input | grep -c "ct state invalid drop"')

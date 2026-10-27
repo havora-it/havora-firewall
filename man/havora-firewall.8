@@ -1,13 +1,13 @@
-.TH FREEHOLD-FIREWALL 8 2026-10-22 "freehold-firewall" "Freehold Office"
+.TH HAVORA-FIREWALL 8 2026-10-22 "havora-firewall" "Havora Workspace"
 .SH NAME
-freehold-firewall \- Host-Firewall von Freehold Office (nftables, Tabelle inet host)
+havora-firewall \- Host-Firewall von Havora Workspace (nftables, Tabelle inet host)
 .SH ÜBERSICHT
-.B systemctl reload freehold-firewall
+.B systemctl reload havora-firewall
 .br
-.B nft \-c \-f /usr/share/freehold-firewall/host.nft
+.B nft \-c \-f /usr/share/havora-firewall/host.nft
 .SH BESCHREIBUNG
-Die Unit \fBfreehold-firewall.service\fR lädt
-\fI/usr/share/freehold-firewall/host.nft\fR. Die Datei ersetzt die Tabelle
+Die Unit \fBhavora-firewall.service\fR lädt
+\fI/usr/share/havora-firewall/host.nft\fR. Die Datei ersetzt die Tabelle
 \fBinet host\fR in einem Schritt (\fBdestroy table\fR + Neuaufbau). Ist ein
 Snippet fehlerhaft, lehnt nft die ganze Datei ab und der alte Stand bleibt
 aktiv. Andere Tabellen (netavark, CrowdSec-Bouncer) bleiben unberührt.
@@ -15,11 +15,11 @@ aktiv. Andere Tabellen (netavark, CrowdSec-Bouncer) bleiben unberührt.
 Eingehend und weitergeleitet gilt Policy \fBdrop\fR. Erlaubt sind bestehende
 Verbindungen, Loopback, ICMP-Echo (begrenzt), IPv6-Nachbarerkennung sowie die
 Ports in den unten genannten Mengen. Verworfene Pakete werden begrenzt mit
-dem Präfix \fBfreehold-drop:\fR protokolliert.
+dem Präfix \fBhavora-drop:\fR protokolliert.
 .SH SNIPPETS
 Module erweitern die Regeln ausschließlich über Dateien
-\fI/etc/freehold/firewall.d/*.nft\fR, die nach der Tabelle eingelesen werden.
-In der Regel erzeugt \fBfreehold apply\fR sie aus den Modul-Metadaten
+\fI/etc/havora/firewall.d/*.nft\fR, die nach der Tabelle eingelesen werden.
+In der Regel erzeugt \fBhavora apply\fR sie aus den Modul-Metadaten
 (\fBmodule.yaml: publish\fR) und der Antwortdatei. Erlaubt sind nur
 \fBadd element\fR und \fBadd rule\fR auf Objekte der Tabelle \fBinet host\fR:
 .TP
@@ -46,15 +46,15 @@ Geprüft wird jeweils der \fBursprüngliche\fR Zielport
 (\fBct original proto-dst\fR): Nach einer Umleitung 25 \(-> 2525 ist der
 Dienst über 25 erreichbar, über 2525 direkt aber nicht.
 .PP
-Beispiele: \fI/usr/share/doc/freehold-firewall/examples/\fR.
+Beispiele: \fI/usr/share/doc/havora-firewall/examples/\fR.
 .SH HINWEISE
 Das Paket aktiviert und startet die Unit nicht selbst; das erledigt
-\fBfreehold apply\fR, nachdem der Zugang (WireGuard, interne Netze) als
+\fBhavora apply\fR, nachdem der Zugang (WireGuard, interne Netze) als
 Snippet vorliegt. Sonst wären neue SSH-Verbindungen sofort gesperrt.
 .PP
 \fBnftables.service\fR von Debian lädt \fI/etc/nftables.conf\fR, die
 standardmäßig mit \fBflush ruleset\fR beginnt und damit auch diese Tabelle
-löscht. Auf Freehold-Servern bleibt \fBnftables.service\fR deaktiviert.
+löscht. Auf Havora-Servern bleibt \fBnftables.service\fR deaktiviert.
 .PP
-\fBsystemctl stop freehold-firewall\fR entfernt die Tabelle bewusst nicht.
+\fBsystemctl stop havora-firewall\fR entfernt die Tabelle bewusst nicht.
 Entfernen nur von Hand: \fBnft destroy table inet host\fR.

@@ -2,6 +2,6 @@
 %:
 	dh $@
 
-# Erst freehold apply aktiviert die Firewall, wenn der Zugang feststeht
+# Erst havora apply aktiviert die Firewall, wenn der Zugang feststeht
 override_dh_installsystemd:
 	dh_installsystemd --no-enable --no-start

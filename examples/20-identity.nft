@@ -1,4 +1,4 @@
-# Beispiel-Snippet freehold-identity: Samba AD nur intern. Der Container
+# Beispiel-Snippet havora-identity: Samba AD nur intern. Der Container
 # veröffentlicht seine Ports per PublishPort nur auf der Server-Adresse
 # (hier 192.0.2.10), deshalb dnat statt redirect – auch für lokalen Verkehr.
 add element inet host internal_tcp { 53, 88, 135, 389, 445, 464, 636, 3268, 3269 }

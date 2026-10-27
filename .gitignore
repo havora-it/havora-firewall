@@ -1,5 +1,5 @@
 /debian/.debhelper/
-/debian/freehold-firewall/
+/debian/havora-firewall/
 /debian/files
 /debian/*.substvars
 /debian/*.debhelper.log
