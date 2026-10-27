@@ -1,3 +1,13 @@
+havora-firewall (0.2.0) unstable; urgency=medium
+
+  * Produkt heißt jetzt Havora Workspace (ADR 0022); das Repo behält den
+    Codenamen freehold-firewall. Paket und Unit havora-firewall,
+    /usr/share/havora-firewall/host.nft, Snippets in
+    /etc/havora/firewall.d/, Log-Präfix „havora-drop:“. Keine
+    Übergangspakete (noch keine Kundenserver).
+
+ -- Thorsten Spille <thorsten.spille@gmail.com>  Tue, 27 Oct 2026 12:00:00 +0100
+
 freehold-firewall (0.1.0) unstable; urgency=medium
 
   * Tabelle inet host mit Mengen, Umleitungen und Snippet-Verzeichnis.
