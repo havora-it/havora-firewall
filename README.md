@@ -1,5 +1,7 @@
 # havora-firewall
 
+Repo `freehold-firewall` (interner Codename, siehe `freehold-docs/architektur/repos.md`).
+
 Host-Firewall von Havora Workspace: natives nftables, deklarativ, eigene Tabelle `inet host`, Policy drop für `input` und `forward`. Netavark- und CrowdSec-Tabellen bleiben unberührt.
 
 ## Aufbau
