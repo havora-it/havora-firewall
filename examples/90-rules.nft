@@ -1,0 +1,8 @@
+# Beispiel-Snippet aus der Antwortdatei (firewall.rules, firewall.egress),
+# erzeugt von havora firewall allow/deny/egress über havora apply.
+# 8443/tcp öffentlich, 8080/tcp nur intern (WireGuard, internal_networks),
+# 9000/tcp nur aus einem Quellnetz, ausgehend aus rootful Containern offen.
+add element inet host public_tcp { 8443 }
+add element inet host internal_tcp { 8080 }
+add rule inet host allow ip saddr { 192.168.200.0/24 } meta l4proto tcp ct original proto-dst 9000 accept comment "Monitoring"
+add rule inet host egress iifname "podman*" oifname != "podman*" accept

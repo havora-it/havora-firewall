@@ -1,4 +1,4 @@
-.TH HAVORA-FIREWALL 8 2026-10-22 "havora-firewall" "Havora Workspace"
+.TH HAVORA-FIREWALL 8 2026-10-28 "havora-firewall 0.3.0" "Havora Workspace"
 .SH NAME
 havora-firewall \- Host-Firewall von Havora Workspace (nftables, Tabelle inet host)
 .SH ÜBERSICHT
@@ -16,11 +16,15 @@ Eingehend und weitergeleitet gilt Policy \fBdrop\fR. Erlaubt sind bestehende
 Verbindungen, Loopback, ICMP-Echo (begrenzt), IPv6-Nachbarerkennung sowie die
 Ports in den unten genannten Mengen. Verworfene Pakete werden begrenzt mit
 dem Präfix \fBhavora-drop:\fR protokolliert.
+.PP
+Bedient wird die Firewall mit \fBhavora firewall\fR (siehe \fBhavora\fR(8)):
+Freigaben stehen in der Antwortdatei, \fBhavora apply\fR erzeugt daraus
+\fI/etc/havora/firewall.d/90-rules.nft\fR.
 .SH SNIPPETS
 Module erweitern die Regeln ausschließlich über Dateien
 \fI/etc/havora/firewall.d/*.nft\fR, die nach der Tabelle eingelesen werden.
-In der Regel erzeugt \fBhavora apply\fR sie aus den Modul-Metadaten
-(\fBmodule.yaml: publish\fR) und der Antwortdatei. Erlaubt sind nur
+In der Regel erzeugt \fBhavora apply\fR sie aus den Modul-Templates
+und der Antwortdatei. Erlaubt sind nur
 \fBadd element\fR und \fBadd rule\fR auf Objekte der Tabelle \fBinet host\fR:
 .TP
 .B public_tcp, public_udp
@@ -31,6 +35,15 @@ Ports nur für interne Quellen (Vorgabe: 22).
 .TP
 .B internal_ifaces, internal_v4, internal_v6
 Was als intern gilt: Schnittstellen (wg0) und Quellnetze (LAN beim Selfhosting).
+.TP
+.B allow
+Kette für Freigaben aus einzelnen Quellnetzen, z.\~B.
+\fBadd rule inet host allow ip saddr { 192.168.200.0/24 } meta l4proto tcp
+ct original proto-dst 9000 accept\fR.
+.TP
+.B egress
+Kette für ausgehenden Verkehr rootful Container (Brücken \fBpodman*\fR);
+leer heißt zu.
 .TP
 .B redirect_tcp, redirect_udp
 Umleitung niedriger Ports auf die hohen Ports der rootless Dienste, z. B.
@@ -45,8 +58,22 @@ erzeugten Verkehr auf 127.0.0.1 bzw. ::1 und erreicht sie nicht.
 Geprüft wird jeweils der \fBursprüngliche\fR Zielport
 (\fBct original proto-dst\fR): Nach einer Umleitung 25 \(-> 2525 ist der
 Dienst über 25 erreichbar, über 2525 direkt aber nicht.
+Die Port-Mengen haben \fBauto-merge\fR: überlappende Bereiche verschiedener
+Snippets werden zusammengeführt.
 .PP
 Beispiele: \fI/usr/share/doc/havora-firewall/examples/\fR.
+.SH CONTAINER
+Ein Paket muss alle Basisketten eines Hooks passieren; die Tabelle
+\fBinet netavark\fR von Podman kann nichts öffnen, was \fBinet host\fR
+verwirft. Dienste des Hosts und rootless Container (pasta lauscht mit einem
+Socket des Hosts) laufen über \fBinput\fR. Veröffentlichte Ports rootful
+Container leitet Netavark per DNAT auf die Container-Adresse um; sie laufen
+über \fBforward\fR. Dort springt nur Verkehr mit \fBct status dnat\fR in
+dieselben Freigaben (Kette \fBservices\fR), verglichen mit dem ursprünglichen
+Port. Ausgehender Verkehr rootful Container läuft über \fBforward\fR und
+ist zu, bis die Kette \fBegress\fR eine Regel enthält. DNS an aardvark-dns
+auf den Brücken \fBpodman*\fR ist immer erlaubt. Abgewiesene Pakete in
+\fBforward\fR werden mit dem Präfix \fBhavora-drop-fwd:\fR protokolliert.
 .SH HINWEISE
 Das Paket aktiviert und startet die Unit nicht selbst; das erledigt
 \fBhavora apply\fR, nachdem der Zugang (WireGuard, interne Netze) als
