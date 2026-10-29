@@ -10,14 +10,16 @@
 destroy table inet host
 
 table inet host {
-	# Öffentlich erreichbare Dienste (Ziel-Port, wie der Client ihn sieht)
-	set public_tcp { type inet_service; flags interval; }
-	set public_udp { type inet_service; flags interval; }
+	# Öffentlich erreichbare Dienste (Ziel-Port, wie der Client ihn sieht).
+	# auto-merge: Module und havora firewall dürfen überlappende Bereiche
+	# eintragen, ohne dass das Laden scheitert
+	set public_tcp { type inet_service; flags interval; auto-merge; }
+	set public_udp { type inet_service; flags interval; auto-merge; }
 
 	# Nur aus internen Netzen bzw. über interne Schnittstellen (WireGuard,
 	# LAN beim Selfhosting): Samba AD, SSH, Admin-Oberflächen
-	set internal_tcp { type inet_service; flags interval; elements = { 22 } }
-	set internal_udp { type inet_service; flags interval; }
+	set internal_tcp { type inet_service; flags interval; auto-merge; elements = { 22 } }
+	set internal_udp { type inet_service; flags interval; auto-merge; }
 	set internal_ifaces { type ifname; }
 	set internal_v4 { type ipv4_addr; flags interval; }
 	set internal_v6 { type ipv6_addr; flags interval; }
@@ -39,14 +41,25 @@ table inet host {
 		meta nfproto ipv6 icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert, nd-router-advert } ip6 hoplimit 255 accept
 		meta nfproto ipv6 ip6 saddr fe80::/10 udp dport 546 accept
 
-		# Verglichen wird der ursprüngliche Ziel-Port: nach der Umleitung
-		# ist 25 → 2525 erlaubt, 2525 direkt von außen nicht
-		meta l4proto tcp ct original proto-dst @public_tcp accept
-		meta l4proto udp ct original proto-dst @public_udp accept
+		# Namensauflösung rootful Container: aardvark-dns lauscht auf der
+		# Netavark-Brücke (podman0, podman1 …), nur dort
+		iifname "podman*" meta l4proto { tcp, udp } th dport 53 accept
 
-		jump internal
+		jump services
 
 		limit rate 10/minute burst 20 packets log prefix "havora-drop: " level info
+	}
+
+	# Freigaben, gemeinsam für Dienste des Hosts (input) und für
+	# veröffentlichte Ports rootful Container (forward nach dem DNAT durch
+	# Netavark). Verglichen wird der ursprüngliche Ziel-Port: nach der
+	# Umleitung ist 25 → 2525 erlaubt, 2525 direkt von außen nicht; nach
+	# dem DNAT 8080 → 10.88.0.5:80 gilt die Freigabe für 8080.
+	chain services {
+		meta l4proto tcp ct original proto-dst @public_tcp accept
+		meta l4proto udp ct original proto-dst @public_udp accept
+		jump internal
+		jump allow
 	}
 
 	chain internal {
@@ -60,11 +73,30 @@ table inet host {
 		meta l4proto udp ct original proto-dst @internal_udp accept
 	}
 
+	# Freigaben für einzelne Quellnetze (havora firewall allow --from):
+	# Regeln der Form "ip saddr { … } meta l4proto tcp ct original
+	# proto-dst 8080 accept"
+	chain allow {
+	}
+
 	# Zweite Ebene: ein versehentlich auf 0.0.0.0 veröffentlichter Port kommt
-	# auch über ein Container-Netz nicht durch
+	# auch über ein Container-Netz nicht durch, nur ein freigegebener
 	chain forward {
 		type filter hook forward priority filter; policy drop;
 		ct state established,related accept
+		ct state invalid drop
+		# Veröffentlichter Port eines rootful Containers (Netavark: DNAT
+		# in der Tabelle inet netavark, dann forward). Nur DNAT-Verkehr:
+		# Durchleiten zwischen fremden Netzen bleibt zu
+		ct status dnat jump services
+		jump egress
+		limit rate 10/minute burst 20 packets log prefix "havora-drop-fwd: " level info
+	}
+
+	# Ausgehend aus rootful Container-Netzen (Brücken podman*): zu, bis
+	# havora firewall egress eine Regel einträgt. Rootless Container
+	# verbinden sich über pasta mit Sockets des Hosts (output, offen)
+	chain egress {
 	}
 
 	chain output {

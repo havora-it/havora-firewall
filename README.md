@@ -14,13 +14,41 @@ Host-Firewall von Havora Workspace: natives nftables, deklarativ, eigene Tabelle
 | `public_tcp`, `public_udp` | öffentliche Ports (so, wie der Client sie anspricht) |
 | `internal_tcp`, `internal_udp` | Ports nur für interne Quellen (Vorgabe: 22) |
 | `internal_ifaces`, `internal_v4`, `internal_v6` | was als intern gilt: `wg0`, beim Selfhosting das LAN |
+| Kette `allow` | Freigaben für einzelne Quellnetze (`ip saddr { … } meta l4proto tcp ct original proto-dst 9000 accept`) |
+| Kette `egress` | ausgehend aus rootful Container-Netzen; leer = zu |
 | `redirect_tcp`, `redirect_udp` | Umleitung < 1024 auf hohe Ports rootless Dienste (`{ 25 : 2525 }`), eingehend und lokal |
 | `nat_prerouting`, `nat_output` | eigene `dnat`-Regeln für Dienste, die nur auf einer Adresse lauschen (Podman-`PublishPort`) |
+
+Die Mengen haben `auto-merge`: Überlappen Bereiche aus Modulen und `havora firewall` (z. B. `50000-50100` und `50050-50200`), werden sie zusammengeführt, statt dass das Laden scheitert.
 
 - Geprüft wird der **ursprüngliche** Zielport (`ct original proto-dst`): nach der Umleitung ist 25 offen, der hohe Port 2525 von außen aber nicht.
 - `havora-firewall.service` prüft vor dem Laden (`nft -c`), `reload` lädt neu, `stop` lässt die Tabelle bewusst stehen.
 - Das Paket aktiviert die Unit **nicht**; das macht `havora apply`, sobald der Zugang als Snippet vorliegt.
 - Debians `nftables.service` beginnt mit `flush ruleset` und bleibt deshalb deaktiviert.
+- Bedient wird die Firewall mit `havora firewall` (Paket `havora-core`): Freigaben stehen in der Antwortdatei (`firewall.rules`, `firewall.egress`), `havora apply` erzeugt daraus `/etc/havora/firewall.d/90-rules.nft`.
+
+## Container-Ports und Netavark
+
+nftables wertet jede Basiskette an einem Hook aus. Ein Paket kommt nur durch, wenn **keine** Tabelle es verwirft. Die Tabelle `inet netavark` von Podman (Policy `accept`) kann also nichts erlauben, was `inet host` (Policy `drop`) verwirft. Netavarks Tabelle fasst havora nicht an, `inet host` ergänzt die nötigen Freigaben selbst:
+
+| Fall | Weg des Pakets | Was gilt in `inet host` |
+|---|---|---|
+| Dienst auf dem Host bzw. mit `Network=host` | `input` | `public_*`, `internal_*`, Kette `allow` (gemeinsame Kette `services`) |
+| rootless Container mit veröffentlichtem Port (pasta, rootlessport) | `input`: pasta lauscht mit einem Socket des Hosts | wie oben; Modul-Container veröffentlichen nur auf 127.0.0.1 (Loopback ist offen) |
+| rootful Container mit veröffentlichtem Port (Netavark, z. B. `podman compose` als root) | `prerouting`: DNAT in `inet netavark` auf die Container-Adresse, dann `forward` | `forward`: nur Verkehr mit `ct status dnat` springt in `services`, verglichen wird der **ursprüngliche** Port (`ct original proto-dst`). Dieselbe Freigabe öffnet also Host- und Container-Port |
+| rootful Container nach außen | `forward` von der Brücke `podman*` | Kette `egress`, Standard leer (zu); `havora firewall egress on` trägt `iifname "podman*" oifname != "podman*" accept` ein |
+| rootful Container fragt DNS (aardvark-dns auf der Brücke) | `input` von `podman*`, Port 53 | immer offen, nur auf den Brücken |
+| rootless Container nach außen | `output`: pasta verbindet mit Sockets des Hosts | offen (Policy `accept` in `output`) |
+| rootful Container zu einem Dienst des Hosts | `input` von `podman*` | zu; bei Bedarf `havora firewall allow <port> --from 10.88.0.0/16` |
+
+Was ein `havora firewall allow` damit bewirkt:
+
+- `allow 8080/tcp` (intern): `internal_tcp { 8080 }`. Gilt für einen Dienst des Hosts, einen rootless Container mit `-p 8080:…` und einen rootful Container mit `-p 8080:…`, jeweils aus WireGuard und `access.internal_networks`.
+- `allow 8080/tcp --public`: `public_tcp { 8080 }`, von überall.
+- `allow 8080/tcp --from 192.168.200.0/24`: Regel in `allow`, nur aus diesem Netz.
+- Durchleiten ohne DNAT (der Server als Router) bleibt zu; ein auf `0.0.0.0` veröffentlichter, nicht freigegebener Port eines rootful Containers auch.
+
+Anlass war ein rootful Compose-Stack mit Port 8080: Der Port war von außen zu (forward, Policy drop) und die Container kamen nicht nach außen (ebenfalls forward). DNS über aardvark-dns scheiterte an `input`.
 
 Beispiele: `examples/`, Details: `man havora-firewall`.
 
@@ -31,7 +59,7 @@ tests/run-in-container.sh   # shellcheck, Paketbau, lintian, Installation, syste
 tests/functional.sh         # rootless Podman-Netz: Server, externer und interner Client
 ```
 
-`functional.sh` prüft: Umleitung 25 → 2525 von außen und lokal (IPv4, IPv6, Loopback), hoher Port direkt gesperrt, nicht freigegebene Ports gesperrt, interne Ports nur aus internen Netzen, `dnat` auf einen adressgebundenen Dienst (eingehend und lokal), fehlerhaftes Snippet abgewiesen ohne Änderung, Neuladen ohne doppelte Regeln.
+`functional.sh` prüft: Umleitung 25 → 2525 von außen und lokal (IPv4, IPv6, Loopback), hoher Port direkt gesperrt, nicht freigegebene Ports gesperrt, interne Ports nur aus internen Netzen, `dnat` auf einen adressgebundenen Dienst (eingehend und lokal), fehlerhaftes Snippet abgewiesen ohne Änderung, Neuladen ohne doppelte Regeln. Dazu ein nachgebildeter rootful Container (Netz-Namensraum hinter der Brücke `podman9`, DNAT und Masquerade wie Netavark): veröffentlichter Port ohne Freigabe zu, öffentlich, intern und je Quellnetz freigegeben, DNS an die Brücke, ausgehend ohne und mit `egress`, überlappende Bereiche (`auto-merge`). `KEEP=1` lässt die Container zur Fehlersuche stehen.
 
 Auf einer Debian-13-VM (Sandbox, 2026-10-22) ✅: Paket installiert, Unit danach deaktiviert; mit Zugangs-Snippet aktiviert → intern 22/80 offen, extern nur der öffentliche Port, nicht freigegebene Ports zu; nach Neustart lädt die Firewall vor `network-pre.target` (vor systemd-networkd) mit identischem Ergebnis; `systemctl reload` mit kaputtem Snippet scheitert, alter Stand bleibt aktiv; `stop` lässt die Tabelle stehen.
 

@@ -1,3 +1,20 @@
+havora-firewall (0.3.0) unstable; urgency=medium
+
+  * Veröffentlichte Ports rootful Container (Netavark: DNAT, dann
+    forward) folgen denselben Freigaben wie Dienste des Hosts: gemeinsame
+    Kette services, im forward nur für Verkehr mit ct status dnat.
+  * Kette allow für Freigaben einzelner Quellnetze, Kette egress für
+    ausgehenden Verkehr rootful Container (leer = zu); beide füllt
+    havora firewall über die Antwortdatei.
+  * DNS rootful Container an aardvark-dns auf den Brücken podman* erlaubt.
+  * forward verwirft ungültige Verbindungen ausdrücklich und protokolliert
+    Abgewiesenes mit „havora-drop-fwd:“.
+  * Port-Mengen mit auto-merge: überlappende Bereiche aus Modulen und
+    Freigaben scheitern nicht mehr beim Laden.
+  * Funktionstest mit nachgebildetem rootful Container (DNAT, egress, DNS).
+
+ -- Thorsten Spille <thorsten.spille@gmail.com>  Wed, 28 Oct 2026 14:00:00 +0100
+
 havora-firewall (0.2.0) unstable; urgency=medium
 
   * Produkt heißt jetzt Havora Workspace (ADR 0022); das Repo behält den
