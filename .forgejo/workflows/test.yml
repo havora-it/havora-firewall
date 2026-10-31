@@ -1,0 +1,38 @@
+# Lint, Paketbau und Installationstest (tests/ci.sh) bei jedem Push und
+# Pull Request. Läuft im nackten Container debian-13 (Runner der
+# bashclub-Infrastruktur), den der Job verändern darf.
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: debian-13
+    steps:
+      - uses: https://code.bashclub.org/bashclub/ci-tools/setup-distro@v1
+      - uses: actions/checkout@v4
+      - name: Lint, Paketbau, Installationstest
+        run: sh tests/ci.sh
+      # Push auf main: Pakete nach havora-testing (bashclub-Pulp, Übergang
+      # bis apt.havora-it.de) mit der Composite-Action publish aus
+      # freehold-ci. Das Repo ist privat, deshalb Clone mit Token statt
+      # uses: über die URL
+      - name: freehold-ci holen (Veröffentlichung)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ secrets.FREEHOLD_CI_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::error::Org-Secret FREEHOLD_CI_TOKEN fehlt"; exit 1; fi
+          auth=$(printf 'ci:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraHeader="Authorization: Basic $auth" clone -q --depth 1 -b main \
+            https://code.bashclub.org/freehold-office/freehold-ci.git .freehold-ci
+      - name: Veröffentlichen (havora-testing)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ./.freehold-ci/publish
+        with:
+          pulp-url: ${{ secrets.PULP_URL }}
+          pulp-user: ${{ secrets.PULP_USER }}
+          pulp-password: ${{ secrets.PULP_PASSWORD }}
+          signing-service: ${{ secrets.PULP_SIGNING_SERVICE }}
