@@ -1,25 +1,9 @@
 #!/bin/sh
-# Lint, Paketbau und Installationstest in einem frischen Container debian:$SUITE
-# (Standard trixie; die CI setzt SUITE je unterstützter Debian-Version).
+# Lint, Paketbau und Installationstest (tests/ci.sh) in einem frischen
+# Container debian:$SUITE (Standard trixie; die CI setzt SUITE je
+# unterstützter Debian-Version).
 # Funktionstest mit mehreren Containern: tests/functional.sh
 set -eu
 SUITE=${SUITE:-trixie}
 cd "$(dirname "$0")/.."
-exec podman run --rm --cap-add NET_ADMIN -v "$PWD:/src:ro,z" "docker.io/library/debian:$SUITE" sh -euc '
-	apt-get update -qq
-	DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
-		build-essential shellcheck debhelper devscripts lintian fakeroot systemd >/dev/null
-	cp -a /src /build && cd /build
-	shellcheck tests/*.sh
-	dpkg-buildpackage -us -uc -b >/dev/null
-	lintian --fail-on error,warning ../havora-firewall_*.deb
-	DEBIAN_FRONTEND=noninteractive apt-get install -qq -y ../havora-firewall_*.deb >/dev/null
-	test -d /etc/havora/firewall.d
-	test "$(systemctl is-enabled havora-firewall.service 2>&1 || true)" = disabled
-	systemd-analyze verify /usr/lib/systemd/system/havora-firewall.service
-	# Regelsatz mit allen Beispiel-Snippets laden
-	cp /usr/share/doc/havora-firewall/examples/*.nft /etc/havora/firewall.d/
-	nft -f /usr/share/havora-firewall/host.nft
-	nft list table inet host >/dev/null
-	echo "Installationstest OK"
-'
+exec podman run --rm --cap-add NET_ADMIN -v "$PWD:/src:ro,z" "docker.io/library/debian:$SUITE" sh /src/tests/ci.sh /src
