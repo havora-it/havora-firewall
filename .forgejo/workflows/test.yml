@@ -20,16 +20,16 @@ jobs:
       # freehold-ci. Das Repo ist privat, deshalb Clone mit Token statt
       # uses: über die URL
       - name: freehold-ci holen (Veröffentlichung)
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/havora-publish')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           TOKEN: ${{ secrets.FREEHOLD_CI_TOKEN }}
         run: |
           if [ -z "$TOKEN" ]; then echo "::error::Org-Secret FREEHOLD_CI_TOKEN fehlt"; exit 1; fi
           auth=$(printf 'ci:%s' "$TOKEN" | base64 -w0)
-          git -c http.extraHeader="Authorization: Basic $auth" clone -q --depth 1 -b havora-publish \
+          git -c http.extraHeader="Authorization: Basic $auth" clone -q --depth 1 -b main \
             https://code.bashclub.org/freehold-office/freehold-ci.git .freehold-ci
       - name: Veröffentlichen (havora-testing)
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/havora-publish')
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: ./.freehold-ci/publish
         with:
           pulp-url: ${{ secrets.PULP_URL }}
