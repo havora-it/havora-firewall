@@ -58,8 +58,10 @@ erzeugten Verkehr auf 127.0.0.1 bzw. ::1 und erreicht sie nicht.
 Geprüft wird jeweils der \fBursprüngliche\fR Zielport
 (\fBct original proto-dst\fR): Nach einer Umleitung 25 \(-> 2525 ist der
 Dienst über 25 erreichbar, über 2525 direkt aber nicht.
-Die Port-Mengen haben \fBauto-merge\fR: überlappende Bereiche verschiedener
-Snippets werden zusammengeführt.
+Die Port-Mengen haben kein \fBauto-merge\fR (nft scheitert damit an
+benachbarten Ports aus verschiedenen Snippets). Derselbe Port oder Bereich
+darf in mehreren Snippets stehen; sich teilweise überlappende Bereiche weist
+nft ab, der alte Stand bleibt dann aktiv.
 .PP
 Beispiele: \fI/usr/share/doc/havora-firewall/examples/\fR.
 .SH CONTAINER

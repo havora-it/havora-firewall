@@ -19,7 +19,7 @@ Host-Firewall von Havora Workspace: natives nftables, deklarativ, eigene Tabelle
 | `redirect_tcp`, `redirect_udp` | Umleitung < 1024 auf hohe Ports rootless Dienste (`{ 25 : 2525 }`), eingehend und lokal |
 | `nat_prerouting`, `nat_output` | eigene `dnat`-Regeln für Dienste, die nur auf einer Adresse lauschen (Podman-`PublishPort`) |
 
-Die Mengen haben `auto-merge`: Überlappen Bereiche aus Modulen und `havora firewall` (z. B. `50000-50100` und `50050-50200`), werden sie zusammengeführt, statt dass das Laden scheitert.
+Die Mengen haben **kein** `auto-merge` (ab 0.4.0). Mit `auto-merge` scheitert nft (bis mindestens 1.1.6) beim Laden, wenn ein Snippet einen Port **neben** einem früheren Eintrag derselben Menge einträgt und dazwischen eine andere Menge Elemente bekommt (z. B. `465` aus exposure, dann `internal_udp`, dann `464` von havora-identity: „File exists“). Derselbe Port oder Bereich in mehreren Snippets ist erlaubt, ebenso benachbarte Ports. Sich teilweise überlappende Bereiche (z. B. `50000-50100` und `50050-50200`) weist nft ab („conflicting intervals“); dann bleibt der alte Stand aktiv.
 
 - Geprüft wird der **ursprüngliche** Zielport (`ct original proto-dst`): nach der Umleitung ist 25 offen, der hohe Port 2525 von außen aber nicht.
 - `havora-firewall.service` prüft vor dem Laden (`nft -c`), `reload` lädt neu, `stop` lässt die Tabelle bewusst stehen.
@@ -59,7 +59,7 @@ tests/run-in-container.sh   # shellcheck, Paketbau, lintian, Installation, syste
 tests/functional.sh         # rootless Podman-Netz: Server, externer und interner Client
 ```
 
-`functional.sh` prüft: Umleitung 25 → 2525 von außen und lokal (IPv4, IPv6, Loopback), hoher Port direkt gesperrt, nicht freigegebene Ports gesperrt, interne Ports nur aus internen Netzen, `dnat` auf einen adressgebundenen Dienst (eingehend und lokal), fehlerhaftes Snippet abgewiesen ohne Änderung, Neuladen ohne doppelte Regeln. Dazu ein nachgebildeter rootful Container (Netz-Namensraum hinter der Brücke `podman9`, DNAT und Masquerade wie Netavark): veröffentlichter Port ohne Freigabe zu, öffentlich, intern und je Quellnetz freigegeben, DNS an die Brücke, ausgehend ohne und mit `egress`, überlappende Bereiche (`auto-merge`). `KEEP=1` lässt die Container zur Fehlersuche stehen.
+`functional.sh` prüft: Umleitung 25 → 2525 von außen und lokal (IPv4, IPv6, Loopback), hoher Port direkt gesperrt, nicht freigegebene Ports gesperrt, interne Ports nur aus internen Netzen, `dnat` auf einen adressgebundenen Dienst (eingehend und lokal), fehlerhaftes Snippet abgewiesen ohne Änderung, Neuladen ohne doppelte Regeln. Dazu ein nachgebildeter rootful Container (Netz-Namensraum hinter der Brücke `podman9`, DNAT und Masquerade wie Netavark): veröffentlichter Port ohne Freigabe zu, öffentlich, intern und je Quellnetz freigegeben, DNS an die Brücke, ausgehend ohne und mit `egress`, benachbarte Ports aus verschiedenen Snippets mit einer anderen Menge dazwischen (Regressionstest zu `auto-merge`), doppelte Einträge, überlappende Bereiche abgewiesen ohne Änderung. `KEEP=1` lässt die Container zur Fehlersuche stehen.
 
 Auf einer Debian-13-VM (Sandbox, 2026-10-22) ✅: Paket installiert, Unit danach deaktiviert; mit Zugangs-Snippet aktiviert → intern 22/80 offen, extern nur der öffentliche Port, nicht freigegebene Ports zu; nach Neustart lädt die Firewall vor `network-pre.target` (vor systemd-networkd) mit identischem Ergebnis; `systemctl reload` mit kaputtem Snippet scheitert, alter Stand bleibt aktiv; `stop` lässt die Tabelle stehen.
 
