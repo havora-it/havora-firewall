@@ -123,14 +123,37 @@ podman exec hv-fw-sut sh -c 'rm /etc/havora/firewall.d/90-rules.nft && nft -f /s
 check "Container: Freigabe entfernt, extern → 8180 zu"  ext $SUT 8180 zu
 ctr   "Container: egress entfernt, ausgehend zu"        $EXT 7000 zu
 
-# Überlappende Bereiche aus Modul und Freigabe: auto-merge statt Fehler
-podman exec hv-fw-sut sh -c 'printf "add element inet host internal_tcp { 50000-50100 }\nadd element inet host internal_tcp { 50050-50200, 445 }\n" > /etc/havora/firewall.d/91-overlap.nft'
-if podman exec hv-fw-sut nft -f /src/share/host.nft 2>/dev/null; then
-	echo "OK    überlappende Portbereiche werden zusammengeführt"
+# Regression (Testserver 2026-11-10): benachbarte Ports derselben Menge aus
+# verschiedenen Snippets, dazwischen Elemente einer anderen Menge. Mit
+# auto-merge scheiterte nft hier ("File exists"). Dazu doppelte Einträge
+podman exec hv-fw-sut sh -c 'cat > /etc/havora/firewall.d/30-exposure.nft <<EOS
+add element inet host internal_tcp { 465 } # mail.clients
+add element inet host internal_tcp { 8081 }
+add element inet host internal_udp { 7882 } # chat.clients
+add element inet host public_udp { 20000-21999 }
+EOS
+cat > /etc/havora/firewall.d/31-nachbarn.nft <<EOS
+add element inet host internal_udp { 53, 464 }
+add element inet host internal_tcp { 53, 445, 464, 8079-8080, 50000-50100 }
+add element inet host public_udp { 3478, 20000-21999 }
+EOS'
+if podman exec hv-fw-sut nft -f /src/share/host.nft; then
+	echo "OK    benachbarte und doppelte Ports aus mehreren Snippets"
 else
-	echo "FEHLER überlappende Portbereiche abgewiesen"; fail=1
+	echo "FEHLER benachbarte bzw. doppelte Ports abgewiesen"; fail=1
 fi
-podman exec hv-fw-sut sh -c 'rm /etc/havora/firewall.d/91-overlap.nft && nft -f /src/share/host.nft'
+check "Nachbarn: intern → 8080 offen"  int $SUT 8080 offen
+check "Nachbarn: extern → 8080 zu"     ext $SUT 8080 zu
+
+# Sich teilweise überlappende Bereiche: nft weist ab, alter Stand bleibt
+podman exec hv-fw-sut sh -c 'printf "add element inet host internal_tcp { 50050-50200 }\n" > /etc/havora/firewall.d/91-overlap.nft'
+if podman exec hv-fw-sut nft -f /src/share/host.nft 2>/dev/null; then
+	echo "FEHLER überlappender Bereich wurde geladen"; fail=1
+else
+	echo "OK    überlappender Bereich abgewiesen"
+fi
+check "nach Überlappung: intern → 8080 weiter offen" int $SUT 8080 offen
+podman exec hv-fw-sut sh -c 'rm /etc/havora/firewall.d/91-overlap.nft /etc/havora/firewall.d/30-exposure.nft /etc/havora/firewall.d/31-nachbarn.nft && nft -f /src/share/host.nft'
 
 # Fehlerhaftes Snippet: Laden schlägt fehl, alter Stand bleibt aktiv
 podman exec hv-fw-sut sh -c 'echo "add rule inet host input kaputt" > /etc/havora/firewall.d/90-kaputt.nft'

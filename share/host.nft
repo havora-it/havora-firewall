@@ -11,15 +11,20 @@ destroy table inet host
 
 table inet host {
 	# Öffentlich erreichbare Dienste (Ziel-Port, wie der Client ihn sieht).
-	# auto-merge: Module und havora firewall dürfen überlappende Bereiche
-	# eintragen, ohne dass das Laden scheitert
-	set public_tcp { type inet_service; flags interval; auto-merge; }
-	set public_udp { type inet_service; flags interval; auto-merge; }
+	# Ohne auto-merge: nft (bis mindestens 1.1.6) scheitert sonst, wenn ein
+	# Snippet einen Port neben einem früheren Eintrag derselben Menge
+	# einträgt und dazwischen eine andere Menge Elemente bekommt ("File
+	# exists"/"No such file or directory", z. B. 465 aus exposure, dann
+	# internal_udp, dann 464 von havora-identity). Gleiche Ports und
+	# Bereiche mehrfach sind erlaubt, sich teilweise überlappende Bereiche
+	# nicht ("conflicting intervals"): Dann bleibt der alte Stand aktiv.
+	set public_tcp { type inet_service; flags interval; }
+	set public_udp { type inet_service; flags interval; }
 
 	# Nur aus internen Netzen bzw. über interne Schnittstellen (WireGuard,
 	# LAN beim Selfhosting): Samba AD, SSH, Admin-Oberflächen
-	set internal_tcp { type inet_service; flags interval; auto-merge; elements = { 22 } }
-	set internal_udp { type inet_service; flags interval; auto-merge; }
+	set internal_tcp { type inet_service; flags interval; elements = { 22 } }
+	set internal_udp { type inet_service; flags interval; }
 	set internal_ifaces { type ifname; }
 	set internal_v4 { type ipv4_addr; flags interval; }
 	set internal_v6 { type ipv6_addr; flags interval; }

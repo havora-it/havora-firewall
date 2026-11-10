@@ -1,3 +1,19 @@
+havora-firewall (0.4.0) unstable; urgency=medium
+
+  * Port-Mengen ohne auto-merge: nft (1.1.3 in trixie, auch 1.1.6)
+    scheitert mit auto-merge beim Laden, wenn ein Snippet einen Port neben
+    einem früheren Eintrag derselben Menge einträgt und dazwischen eine
+    andere Menge Elemente bekommt ("File exists"/"No such file or
+    directory"). Auf dem Testserver: 465 aus exposure (havora-core), dann
+    internal_udp, dann 464 von havora-identity; jedes havora apply brach
+    damit an der Firewall-Prüfung ab. Gleiche Ports und Bereiche mehrfach
+    und benachbarte Ports gehen weiter; sich teilweise überlappende
+    Bereiche weist nft jetzt ab (alter Stand bleibt aktiv).
+  * Funktionstest: Regressionsfall benachbarter Ports über mehrere
+    Snippets, doppelte Einträge, Überlappung abgewiesen.
+
+ -- Thorsten Spille <thorsten.spille@gmail.com>  Tue, 10 Nov 2026 23:45:00 +0100
+
 havora-firewall (0.3.0) unstable; urgency=medium
 
   * Veröffentlichte Ports rootful Container (Netavark: DNAT, dann
