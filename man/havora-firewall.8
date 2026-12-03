@@ -38,7 +38,7 @@ Was als intern gilt: Schnittstellen (wg0) und Quellnetze (LAN beim Selfhosting).
 .TP
 .B allow
 Kette für Freigaben aus einzelnen Quellnetzen, z.\~B.
-\fBadd rule inet host allow ip saddr { 192.168.200.0/24 } meta l4proto tcp
+\fBadd rule inet host allow ip saddr { 192.168.1.0/24 } meta l4proto tcp
 ct original proto-dst 9000 accept\fR.
 .TP
 .B egress

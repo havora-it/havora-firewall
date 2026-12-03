@@ -4,5 +4,5 @@
 # 9000/tcp nur aus einem Quellnetz, ausgehend aus rootful Containern offen.
 add element inet host public_tcp { 8443 }
 add element inet host internal_tcp { 8080 }
-add rule inet host allow ip saddr { 192.168.200.0/24 } meta l4proto tcp ct original proto-dst 9000 accept comment "Monitoring"
+add rule inet host allow ip saddr { 192.168.1.0/24 } meta l4proto tcp ct original proto-dst 9000 accept comment "Monitoring"
 add rule inet host egress iifname "podman*" oifname != "podman*" accept

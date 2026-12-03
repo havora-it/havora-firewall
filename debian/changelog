@@ -1,3 +1,11 @@
+havora-firewall (0.4.1) unstable; urgency=medium
+
+  * Manpage und Beispiele neutral: Quellnetz im Beispiel der Kette allow
+    ist 192.168.1.0/24 statt des Labornetzes (Entscheidung 2026-12-03:
+    reines Produkthandbuch).
+
+ -- Thorsten Spille <thorsten.spille@gmail.com>  Thu, 03 Dec 2026 17:00:00 +0100
+
 havora-firewall (0.4.0) unstable; urgency=medium
 
   * Port-Mengen ohne auto-merge: nft (1.1.3 in trixie, auch 1.1.6)

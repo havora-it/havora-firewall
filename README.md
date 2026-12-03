@@ -45,7 +45,7 @@ Was ein `havora firewall allow` damit bewirkt:
 
 - `allow 8080/tcp` (intern): `internal_tcp { 8080 }`. Gilt für einen Dienst des Hosts, einen rootless Container mit `-p 8080:…` und einen rootful Container mit `-p 8080:…`, jeweils aus WireGuard und `access.internal_networks`.
 - `allow 8080/tcp --public`: `public_tcp { 8080 }`, von überall.
-- `allow 8080/tcp --from 192.168.200.0/24`: Regel in `allow`, nur aus diesem Netz.
+- `allow 8080/tcp --from 192.168.1.0/24`: Regel in `allow`, nur aus diesem Netz.
 - Durchleiten ohne DNAT (der Server als Router) bleibt zu; ein auf `0.0.0.0` veröffentlichter, nicht freigegebener Port eines rootful Containers auch.
 
 Anlass war ein rootful Compose-Stack mit Port 8080: Der Port war von außen zu (forward, Policy drop) und die Container kamen nicht nach außen (ebenfalls forward). DNS über aardvark-dns scheiterte an `input`.
