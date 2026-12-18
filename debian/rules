@@ -3,5 +3,12 @@
 	dh $@
 
 # Erst havora apply aktiviert die Firewall, wenn der Zugang feststeht
+# (--no-enable; bei der Erstinstallation lässt deb-systemd-invoke die
+# ausgeschaltete Unit aus). Kein --no-start (#11): Mit --no-start, aber
+# ohne --no-stop-on-upgrade stoppt das preinst die Unit beim Update, und
+# kein postinst startet sie wieder. So startet das postinst eine
+# eingeschaltete Unit nach dem Update neu und lädt den neuen Regelsatz;
+# die Tabelle inet host bleibt dabei stehen (kein ExecStop, nft -f ersetzt
+# sie atomar, ein fehlerhafter Regelsatz lässt den alten Stand aktiv).
 override_dh_installsystemd:
-	dh_installsystemd --no-enable --no-start
+	dh_installsystemd --no-enable

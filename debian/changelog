@@ -1,3 +1,20 @@
+havora-firewall (0.4.3) unstable; urgency=medium
+
+  * Update lässt havora-firewall.service aktiv (#11): dh_installsystemd
+    ohne --no-start. Bisher stoppte das preinst die Unit beim Update
+    (--no-start ohne --no-stop-on-upgrade), und nichts startete sie
+    wieder; ein reload, z. B. durch havora apply, scheiterte danach. Jetzt
+    startet das postinst eine eingeschaltete Unit nach dem Update neu und
+    lädt den neuen Regelsatz. Die Tabelle inet host bleibt dabei stehen
+    (kein ExecStop, nft -f ersetzt sie atomar). Bei der Erstinstallation
+    bleibt die Unit aus, bis havora apply sie einschaltet.
+  * Tests: tests/rules-lint.sh verbietet --no-start ohne
+    --no-stop-on-upgrade und prüft die Maintainer-Skripte des gebauten
+    Pakets; tests/upgrade.sh prüft den Update-Pfad auf einem System mit
+    systemd (Unit aktiv, Policy drop durchgehend, reload ok).
+
+ -- Thorsten Spille <thorsten@spille-it.de>  Fri, 18 Dec 2026 23:40:00 +0100
+
 havora-firewall (0.4.2) unstable; urgency=medium
 
   * Paket: Maintainer-Adresse in debian/control auf die Adresse von Spille

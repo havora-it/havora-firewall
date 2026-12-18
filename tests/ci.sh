@@ -11,6 +11,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends \
 cp -a "$src" /build && cd /build
 shellcheck tests/*.sh
 dpkg-buildpackage -us -uc -b >/dev/null
+sh tests/rules-lint.sh ../havora-firewall_*.deb
 lintian --fail-on error,warning ../havora-firewall_*.deb
 DEBIAN_FRONTEND=noninteractive apt-get install -qq -y ../havora-firewall_*.deb >/dev/null
 test -d /etc/havora/firewall.d
