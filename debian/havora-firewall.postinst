@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# Update (freehold-core#231): neuen Regelsatz per reload laden statt die
+# Unit neu zu starten. Nur wenn sie läuft (havora apply hat sie
+# eingeschaltet); ohne systemd (chroot, Installer mit DPKG_ROOT) nichts.
+# deb-systemd-invoke reicht beides an systemctl durch (lintian:
+# maintainer-script-calls-systemctl).
+if [ "$1" = configure ] && [ -n "${2:-}" ] && [ -z "${DPKG_ROOT:-}" ] && [ -d /run/systemd/system ] &&
+	deb-systemd-invoke is-active havora-firewall.service >/dev/null 2>&1; then
+	deb-systemd-invoke reload havora-firewall.service ||
+		echo "havora-firewall: neuer Regelsatz nicht geladen, der bisherige bleibt aktiv (journalctl -u havora-firewall)" >&2
+fi
+
+exit 0

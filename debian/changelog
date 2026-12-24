@@ -1,3 +1,16 @@
+havora-firewall (0.4.4) unstable; urgency=medium
+
+  * Ein Update startet havora-firewall.service nicht mehr neu
+    (freehold-core#231, Regel „Updates stoppen keine Dienste“): rules mit
+    --no-stop-on-upgrade, das postinst lädt den neuen Regelsatz einer
+    laufenden Unit per reload (nft -f, atomar, conntrack bleibt). Eine
+    eingeschaltete, nicht laufende Unit startet es wie bisher.
+  * Tests: rules-lint.sh verlangt --no-stop-on-upgrade und prüft, dass das
+    postinst nicht neu startet, sondern neu lädt; upgrade.sh scheitert,
+    wenn die Unit beim Update neu startet.
+
+ -- Thorsten Spille <thorsten@spille-it.de>  Thu, 24 Dec 2026 15:00:00 +0100
+
 havora-firewall (0.4.3) unstable; urgency=medium
 
   * Update lässt havora-firewall.service aktiv (#11): dh_installsystemd
