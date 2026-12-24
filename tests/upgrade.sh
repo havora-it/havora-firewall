@@ -1,10 +1,10 @@
 #!/bin/sh
-# Update-Pfad von havora-firewall.service (#11), als root auf einem System
+# Update-Pfad von havora-firewall.service (#11, freehold-core#231), als root auf einem System
 # mit systemd, auf dem die Unit eingeschaltet und aktiv ist (wie nach
 # havora apply): Paket einspielen (Update oder Neuinstallation derselben
 # Version, beides läuft über preinst/postinst upgrade). Danach muss die
-# Unit aktiv sein, die Tabelle inet host mit Policy drop stehen und ein
-# reload gelingen. Während des Updates prüft eine Schleife, dass die
+# Unit aktiv sein, ohne neu gestartet zu sein, die Tabelle inet host mit
+# Policy drop stehen und ein reload gelingen. Während des Updates prüft eine Schleife, dass die
 # Tabelle nie fehlt und input nie Policy accept hat.
 #
 # Aufruf: upgrade.sh <deb-Datei|Paketname>...
@@ -59,7 +59,8 @@ ok "während des Updates: inet host/input durchgehend policy drop"
 # 3. Nachher: aktiv, Tabelle da, reload gelingt
 systemctl is-active -q "$unit" || fail "$unit nach dem Update nicht aktiv ($(systemctl is-active "$unit"))"
 t2=$(systemctl show -p ActiveEnterTimestampMonotonic --value "$unit")
-if [ "$t1" != "$t2" ]; then ok "nachher: $unit aktiv (neu gestartet, neuer Regelsatz geladen)"; else ok "nachher: $unit aktiv (nicht neu gestartet)"; fi
+[ "$t1" = "$t2" ] || fail "$unit beim Update neu gestartet (freehold-core#231: nur reload)"
+ok "nachher: $unit aktiv, nicht neu gestartet"
 nft list table inet host >/dev/null 2>&1 || fail "nach dem Update: Tabelle inet host fehlt"
 policy_drop || fail "nach dem Update: inet host/input ohne Policy drop"
 ok "nachher: nft list table inet host vorhanden, policy drop"

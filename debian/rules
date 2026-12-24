@@ -4,11 +4,13 @@
 
 # Erst havora apply aktiviert die Firewall, wenn der Zugang feststeht
 # (--no-enable; bei der Erstinstallation lässt deb-systemd-invoke die
-# ausgeschaltete Unit aus). Kein --no-start (#11): Mit --no-start, aber
-# ohne --no-stop-on-upgrade stoppt das preinst die Unit beim Update, und
-# kein postinst startet sie wieder. So startet das postinst eine
-# eingeschaltete Unit nach dem Update neu und lädt den neuen Regelsatz;
-# die Tabelle inet host bleibt dabei stehen (kein ExecStop, nft -f ersetzt
-# sie atomar, ein fehlerhafter Regelsatz lässt den alten Stand aktiv).
+# ausgeschaltete Unit aus). Ein Update startet die Unit nicht neu
+# (freehold-core#231, Regel „Updates stoppen keine Dienste“): Mit
+# --no-stop-on-upgrade stoppt das prerm sie nur beim Entfernen, und das
+# postinst startet nur eine eingeschaltete Unit, die nicht läuft. Den neuen
+# Regelsatz lädt das postinst per reload (nft -f ersetzt die Tabelle inet
+# host atomar, conntrack bleibt; ein fehlerhafter Regelsatz lässt den alten
+# Stand aktiv). Nie --no-start ohne --no-stop-on-upgrade (#11): Das preinst
+# stoppte die Unit, und kein postinst startete sie wieder.
 override_dh_installsystemd:
-	dh_installsystemd --no-enable
+	dh_installsystemd --no-enable --no-stop-on-upgrade
