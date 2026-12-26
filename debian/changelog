@@ -1,3 +1,21 @@
+havora-firewall (0.5.0) unstable; urgency=medium
+
+  * WireGuard je Rolle als Netzgrenze (ADR 0056, freehold-core#213): neue
+    Mengen wg_ifaces, wg_admin_v4/v6, wg_device_v4/v6, wg_user_v4/v6 sowie
+    user_tcp/udp und device_tcp/udp, Ketten wireguard, user_services und
+    device_services. Was über eine Schnittstelle aus wg_ifaces kommt, prüft
+    die Kette internal zuerst und abschließend nach dem Absenderbereich:
+    Admin-Bereich wie intern, Gerätetunnel nur Dienste der Mitarbeiter plus
+    device_*, Geräte der Mitarbeiter nur user_*, alles andere nichts;
+    internal_services umfasst device_services und user_services. Ein
+    Gerät im Nutzerbereich gilt damit nie über internal_v4 als intern.
+    Ohne Elemente in den neuen Mengen ändert sich nichts (havora-core trägt
+    sie ab 0.198.0 ein und nimmt wg0 dann aus internal_ifaces).
+  * Tests: functional.sh prüft die Rollen (Admin, Nutzer, Gerätetunnel,
+    Absender ohne Bereich); Beispiel 10-access.nft und Manpage angepasst.
+
+ -- Thorsten Spille <thorsten@spille-it.de>  Sat, 26 Dec 2026 20:58:32 +0100
+
 havora-firewall (0.4.4) unstable; urgency=medium
 
   * Ein Update startet havora-firewall.service nicht mehr neu

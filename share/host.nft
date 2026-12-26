@@ -29,6 +29,27 @@ table inet host {
 	set internal_v4 { type ipv4_addr; flags interval; }
 	set internal_v6 { type ipv6_addr; flags interval; }
 
+	# WireGuard je Rolle nach Absenderbereich (ADR 0056, ab 0.5.0).
+	# WireGuard lässt von einem Peer nur Absender aus seinen allowed_ips
+	# durch, die Adresse ist so vertrauenswürdig wie der Schlüssel. Über
+	# wg_ifaces kommt nichts pauschal intern an (nicht in internal_ifaces):
+	# wg_admin_* (Admin und Infrastruktur) wie intern, wg_device_* (Windows-
+	# Gerätetunnel) Dienste der Mitarbeiter plus device_*, wg_user_* (Geräte
+	# der Mitarbeiter) nur user_*. Andere Absender über WireGuard: nichts
+	set wg_ifaces { type ifname; }
+	set wg_admin_v4 { type ipv4_addr; flags interval; }
+	set wg_admin_v6 { type ipv6_addr; flags interval; }
+	set wg_user_v4 { type ipv4_addr; flags interval; }
+	set wg_user_v6 { type ipv6_addr; flags interval; }
+	set wg_device_v4 { type ipv4_addr; flags interval; }
+	set wg_device_v6 { type ipv6_addr; flags interval; }
+	# Ports für Mitarbeiter (Rolle user und device) bzw. zusätzlich für
+	# Gerätetunnel (AD, NTP); SSH und Verwaltung stehen nie darin
+	set user_tcp { type inet_service; flags interval; }
+	set user_udp { type inet_service; flags interval; }
+	set device_tcp { type inet_service; flags interval; }
+	set device_udp { type inet_service; flags interval; }
+
 	# Ports < 1024 auf hohe Ports der rootless Dienste (Network=host,
 	# lauschen auf allen Adressen); ip_unprivileged_port_start bleibt
 	map redirect_tcp { type inet_service : inet_service; }
@@ -67,15 +88,41 @@ table inet host {
 		jump allow
 	}
 
+	# WireGuard zuerst und abschließend (goto): Ein Gerät im Nutzerbereich
+	# gilt nie über internal_v4 als intern, auch wenn access.internal_networks
+	# den Bereich mit umfasst (z. B. 10.0.0.0/8)
 	chain internal {
+		iifname @wg_ifaces goto wireguard
 		iifname @internal_ifaces jump internal_services
 		ip saddr @internal_v4 jump internal_services
 		ip6 saddr @internal_v6 jump internal_services
 	}
 
+	# Intern umfasst alles, was Gerätetunnel und Mitarbeiter erreichen
 	chain internal_services {
 		meta l4proto tcp ct original proto-dst @internal_tcp accept
 		meta l4proto udp ct original proto-dst @internal_udp accept
+		jump device_services
+	}
+
+	chain wireguard {
+		ip saddr @wg_admin_v4 jump internal_services
+		ip6 saddr @wg_admin_v6 jump internal_services
+		ip saddr @wg_device_v4 jump device_services
+		ip6 saddr @wg_device_v6 jump device_services
+		ip saddr @wg_user_v4 jump user_services
+		ip6 saddr @wg_user_v6 jump user_services
+	}
+
+	chain user_services {
+		meta l4proto tcp ct original proto-dst @user_tcp accept
+		meta l4proto udp ct original proto-dst @user_udp accept
+	}
+
+	chain device_services {
+		jump user_services
+		meta l4proto tcp ct original proto-dst @device_tcp accept
+		meta l4proto udp ct original proto-dst @device_udp accept
 	}
 
 	# Freigaben für einzelne Quellnetze (havora firewall allow --from):

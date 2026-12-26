@@ -155,6 +155,42 @@ fi
 check "nach Überlappung: intern → 8080 weiter offen" int $SUT 8080 offen
 podman exec hv-fw-sut sh -c 'rm /etc/havora/firewall.d/91-overlap.nft /etc/havora/firewall.d/30-exposure.nft /etc/havora/firewall.d/31-nachbarn.nft && nft -f /src/share/host.nft'
 
+# WireGuard je Rolle (ADR 0056): eth0 des Prüflings steht hier für wg0.
+# int ist Admin-Bereich (und zugleich internal_v4), ext Nutzer-Bereich.
+# Über wg_ifaces gilt internal_v4 nicht: ext bekommt keine internen Ports,
+# auch wenn internal_v4 sein Netz umfasst
+podman exec hv-fw-sut sh -c 'cat > /etc/havora/firewall.d/10-access.nft <<EOS
+add element inet host wg_ifaces { "eth0" }
+add element inet host wg_admin_v4 { '"$INT"' }
+add element inet host wg_user_v4 { '"$EXT"' }
+add element inet host internal_v4 { '"$EXT"' }
+add element inet host user_tcp { 8081 }
+add element inet host device_tcp { 8082 }
+add element inet host internal_tcp { 8080 }
+EOS
+nft -f /src/share/host.nft'
+podman exec -d hv-fw-sut python3 /src/tests/listen.py 8081 8082 >/dev/null
+sleep 1
+check "WireGuard: Admin → 22 offen"                       int $SUT 22 offen
+check "WireGuard: Admin → 8080 (intern) offen"            int $SUT 8080 offen
+check "WireGuard: Admin → 8081 (user_tcp) offen"          int $SUT 8081 offen
+check "WireGuard: Admin → 8082 (device_tcp) offen"        int $SUT 8082 offen
+check "WireGuard: Nutzer → 22 zu"                         ext $SUT 22 zu
+check "WireGuard: Nutzer → 8080 (intern) zu"              ext $SUT 8080 zu
+check "WireGuard: Nutzer → 8082 (Gerätetunnel) zu"        ext $SUT 8082 zu
+check "WireGuard: Nutzer → 8081 (user_tcp) offen"         ext $SUT 8081 offen
+check "WireGuard: Nutzer → 25 (öffentlich) offen"         ext $SUT 25 offen
+podman exec hv-fw-sut sh -c 'sed -i "s/wg_user_v4/wg_device_v4/" /etc/havora/firewall.d/10-access.nft && nft -f /src/share/host.nft'
+check "WireGuard: Gerätetunnel → 8081 (user_tcp) offen"   ext $SUT 8081 offen
+check "WireGuard: Gerätetunnel → 8082 (device_tcp) offen" ext $SUT 8082 offen
+check "WireGuard: Gerätetunnel → 22 zu"                   ext $SUT 22 zu
+check "WireGuard: Gerätetunnel → 8080 (intern) zu"        ext $SUT 8080 zu
+podman exec hv-fw-sut sh -c 'sed -i "/wg_device_v4/d" /etc/havora/firewall.d/10-access.nft && nft -f /src/share/host.nft'
+check "WireGuard: Absender ohne Bereich → 8081 zu"        ext $SUT 8081 zu
+check "WireGuard: Absender ohne Bereich → 22 zu"          ext $SUT 22 zu
+podman exec hv-fw-sut sh -c 'rm /etc/havora/firewall.d/10-access.nft && nft -f /src/share/host.nft'
+check "ohne WireGuard-Snippet: intern → 22 wieder offen"  int $SUT 22 offen
+
 # Fehlerhaftes Snippet: Laden schlägt fehl, alter Stand bleibt aktiv
 podman exec hv-fw-sut sh -c 'echo "add rule inet host input kaputt" > /etc/havora/firewall.d/90-kaputt.nft'
 if podman exec hv-fw-sut nft -f /src/share/host.nft 2>/dev/null; then
