@@ -10,7 +10,7 @@ havora-firewall (0.5.0) unstable; urgency=medium
     internal_services umfasst device_services und user_services. Ein
     Gerät im Nutzerbereich gilt damit nie über internal_v4 als intern.
     Ohne Elemente in den neuen Mengen ändert sich nichts (havora-core trägt
-    sie ab 0.195.0 ein und nimmt wg0 dann aus internal_ifaces).
+    sie ab 0.198.0 ein und nimmt wg0 dann aus internal_ifaces).
   * Tests: functional.sh prüft die Rollen (Admin, Nutzer, Gerätetunnel,
     Absender ohne Bereich); Beispiel 10-access.nft und Manpage angepasst.
 
