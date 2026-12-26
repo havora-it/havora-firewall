@@ -34,7 +34,22 @@ und der Antwortdatei. Erlaubt sind nur
 Ports nur für interne Quellen (Vorgabe: 22).
 .TP
 .B internal_ifaces, internal_v4, internal_v6
-Was als intern gilt: Schnittstellen (wg0) und Quellnetze (LAN beim Selfhosting).
+Was als intern gilt: Schnittstellen und Quellnetze (LAN beim Selfhosting).
+WireGuard steht seit 0.5.0 nicht mehr darin, sondern in \fBwg_ifaces\fR.
+.TP
+.B wg_ifaces, wg_admin_v4/v6, wg_device_v4/v6, wg_user_v4/v6
+WireGuard je Rolle (ab 0.5.0, ADR 0056). Über eine Schnittstelle aus
+\fBwg_ifaces\fR entscheidet nur der Absenderbereich, nie \fBinternal_v4\fR:
+\fBwg_admin_*\fR wie intern (Kette \fBinternal_services\fR), \fBwg_device_*\fR
+(Windows-Gerätetunnel) Kette \fBdevice_services\fR, \fBwg_user_*\fR (Geräte
+der Mitarbeiter) Kette \fBuser_services\fR; andere Absender nichts.
+.TP
+.B user_tcp, user_udp
+Ports für Mitarbeiter-Geräte (Rolle user) und Gerätetunnel, z.\~B. 993, 587
+und DNS. SSH und Verwaltung gehören nie hierher.
+.TP
+.B device_tcp, device_udp
+Zusätzliche Ports für Gerätetunnel (Rolle device): AD und NTP.
 .TP
 .B allow
 Kette für Freigaben aus einzelnen Quellnetzen, z.\~B.
